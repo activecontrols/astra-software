@@ -2,6 +2,8 @@
 #include "matlab_funcs.h"
 
 namespace ControllerAndEstimator {
+bool relog_state = false; // flag that tells the flight loop when it is necessary to relog x_est and flight_p
+
 constantsASTRA_t constantsASTRA;
 Matrix15_15 Ground_P;
 Matrix15_15 Flight_P;
@@ -22,6 +24,8 @@ void init_flight_covariance() {
   Flight_P.block<12, 12>(0, 0) = Ground_P.block<12, 12>(0, 0);
   Flight_P.block<3, 3>(12, 12) = Matrix3_3::Identity() * (0.015f * 0.015f);
   x_est.segment<3>(16).setZero();
+
+  relog_state = true;
 }
 
 void init_controller_and_estimator_constants() {

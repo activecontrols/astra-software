@@ -119,9 +119,6 @@ void follow_trajectory() {
         counter = 0;
         GPS::set_current_position_as_origin();
 
-        TrajectoryLogger::log_x_est();
-        TrajectoryLogger::log_flight_p(); // only log initial controller state, this is too much data to log every frame
-
         led_on_time = millis();
         led_on = true;
         digitalWrite(PIN_TEST_LED, LOW);
@@ -212,6 +209,14 @@ void follow_trajectory() {
 
       if (flight_armed) // we only want to log flight data, not pre-flight
       {
+        if (ControllerAndEstimator::relog_state) {
+          // relog entire controller state
+          TrajectoryLogger::log_x_est();
+          TrajectoryLogger::log_flight_p();
+
+          ControllerAndEstimator::relog_state = false;
+        }
+
         TrajectoryLogger::flash_log_sensor(time_s, pt, ci, co);
 
         if (timer - lastlogx_est > LOG_X_EST_INTERVAL_US) {
