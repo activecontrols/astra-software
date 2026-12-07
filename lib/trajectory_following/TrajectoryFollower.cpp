@@ -209,15 +209,16 @@ void follow_trajectory() {
 
       if (flight_armed) // we only want to log flight data, not pre-flight
       {
+        // In the CSR, controller will compute new x_est after reading this
+        TrajectoryLogger::flash_log_sensor(time_s, pt, ci, co);
+
         if (ControllerAndEstimator::relog_state) {
-          // relog entire controller state
+          // relog entire controller state; placed after flash_log_sensor
           TrajectoryLogger::log_x_est();
           TrajectoryLogger::log_flight_p();
 
           ControllerAndEstimator::relog_state = false;
         }
-
-        TrajectoryLogger::flash_log_sensor(time_s, pt, ci, co);
 
         if (timer - lastlogx_est > LOG_X_EST_INTERVAL_US) {
           TrajectoryLogger::log_x_est();
