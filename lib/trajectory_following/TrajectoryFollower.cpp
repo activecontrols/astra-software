@@ -21,6 +21,9 @@
 #define LOG_X_EST_INTERVAL_US 100000
 #define HB_KILL_INTERVAL_MS 1000 // if we don't see a heartbeat command every 0.5 seconds during flight, disable gimbal and props
 
+// Kill threshold (meters)
+constexpr float POSITION_ERROR_THRESHOLD = 1.0f;
+
 namespace TrajectoryFollower {
 
 bool kill_flag;
@@ -192,6 +195,21 @@ void follow_trajectory() {
         GimbalServos::setGimbalAngle(-co.gimbal_pitch_deg, co.gimbal_yaw_deg);
       }
 
+      // find position error
+      {
+        // X_trg indices 4,5,6 are north, west, up
+        float err_n = abs(cs.x_est.est_pos_north - ci.X_trg[4]);
+        float err_w = abs(cs.x_est.est_pos_west - ci.X_trg[5]);
+        float err_u = abs(cs.x_est.est_pos_up - ci.X_trg[6]);
+
+        if (err_n > POSITION_ERROR_THRESHOLD || err_w > POSITION_ERROR_THRESHOLD || err_u > POSITION_ERROR_THRESHOLD) {
+          kill_flag = true; // eventually this becomes abort_flag instead of kill_flag
+
+          CommsSerial.printf("Aborted due to excessive position error:\nNorth: %6.3f m\nWest %6.3f m\nUp: %6.3f m\n", err_n, err_w, err_u);
+          break;
+        }
+      }
+
       if (flight_armed) // we only want to log flight data, not pre-flight
       {
         TrajectoryLogger::flash_log_sensor(time_s, pt, ci, co);
@@ -246,16 +264,16 @@ void follow_trajectory() {
 
   digitalWrite(PIN_TEST_LED, HIGH);
 
-  Logging::disarm();
-
   Prop::stop();
+
+  Logging::complete();
 
   fp.flight_armed = false;
   CommandRouter::send_command("tr", fp);
 
   CommsSerial.printf("Finished %ld loop iterations.\n", counter);
   if (kill_flag) {
-    CommsSerial.println("Flight was terminated due to manual kill.");
+    CommsSerial.println("Flight was terminated due to kill flag.");
   }
   if (auto_land) {
     CommsSerial.println("Autoland sequence was activated.");
