@@ -14,7 +14,7 @@ Vector6 xhat_att;
 Vector4 last_U_cmd;
 float last_thrust;
 bool last_GND;
-const float tau = 0.01; // seconds - time constant for ema low pass filter applied to gimbal angles
+const float tau = 0.002;
 
 // Hand off ground attitude/pos/vel/gyro-bias covariance and reset OU mag-bias slack for flight.
 void init_flight_covariance() {
@@ -26,27 +26,25 @@ void init_flight_covariance() {
 
 void init_controller_and_estimator_constants() {
   constantsASTRA.g = 9.8015;
-  constantsASTRA.m = 1.1690;
+  constantsASTRA.m = 1.21180;
   constantsASTRA.mag << 0.38535, 0.03198, -0.9222;
-  constantsASTRA.rTB = 0.26f; // TODO: Check if true
+  constantsASTRA.rTB = 0.26f;
   constantsASTRA.MaxThrust = 16.0f;
-  constantsASTRA.J << 0.067f, 0.067f, 0.02f;
+  constantsASTRA.J << 0.099f, 0.098f, 0.02f;
   constantsASTRA.K_I = Matrix3_3::Identity();
   constantsASTRA.K_I.diagonal() << 0.15f, 0.15f, 0.05f;
   constantsASTRA.Q = Q_gen();
 
-  // Gain Matrices
-  constantsASTRA.K_trans << 1.998674e-01, 0, 0, 6.630850e-01, 0, 0, 0, 1.998674e-01, 0, 0, 6.630850e-01, 0, 0, 0, 3.330395e-01, 0, 0, 8.814728e-01;
+  // Gain Matrices (TODO: Check values)
+  constantsASTRA.K_trans << 1.575280e+00, 0, 0, 2.321663e+00, 0, 0, 0, 1.575280e+00, 0, 0, 2.321663e+00, 0, 0, 0, 3.929968e+00, 0, 0, 4.402227e+00;
 
-  constantsASTRA.K_rot << 1.728295e+00, -1.540789e-16, -5.757607e-16, 2.476386e-01, 1.840120e-17, 1.974565e-16, //
-      -7.665324e-16, 1.728295e+00, -6.661278e-16, -4.321400e-17, 2.476386e-01, -3.558853e-16,                   //
-      1.210242e-17, -4.327838e-16, 6.015416e+00, 1.574587e-17, -1.201731e-16, 2.493901e+00;                     //
+  constantsASTRA.K_rot << -6.327949e-01, 0, 0, -2.535041e-01, 0, 0, 0, -6.327624e-01, 0, 0, -2.526871e-01, 0, 0, 0, 4.829721e-01, 0, 0, 2.034769e-01;
 
-  constantsASTRA.L_Thrust << 6.379708e-03, 0, 0, 2.006645e-03, 0, 0, 0, 5.369761e-03, -5.355184e-07, 0, 2.012529e-03, -3.013035e-09, 0, -5.456470e-07, 5.780200e-03, 0, 1.763092e-08, 2.007902e-03,
-      2.277628e-04, 2.564385e-09, 0, 1.275894e-02, 0, 0, 0, 1.026969e-03, 2.566898e-06, 0, 1.118423e-02, 4.778304e-08, 0, -3.768781e-07, 3.236476e-04, 0, 3.945702e-08, 1.057488e-02, 7.326955e-04,
-      8.160697e-09, 0, 2.032911e-02, -3.069875e-10, 0, 0, 2.895867e-03, 7.240287e-06, 0, 1.556194e-02, 1.274101e-07, 0, -9.800014e-07, 8.521664e-04, 0, 1.045619e-07, 1.393367e-02;
+  constantsASTRA.L_Thrust << 1.406963e-03, 0, 0, 2.001389e-03, 0, 0, 0, 1.188575e-03, 1.732466e-05, 0, 2.001922e-03, 1.421940e-07, 0, 1.777107e-05, 1.267690e-03, 0, -3.527364e-07, 2.001952e-03,
+      -4.107532e-05, 0, 0, 2.814063e-03, 0, 0, 0, 3.127290e-04, -1.598113e-04, 0, 2.464710e-03, -4.501396e-06, 0, 5.701950e-05, 2.998609e-04, 0, -3.537714e-06, 2.334617e-03, -2.919144e-05, 0, 0,
+      9.889044e-04, 0, 0, 0, 1.952206e-04, -1.002193e-04, 0, 7.556839e-04, -2.650037e-06, 0, 3.288521e-05, 1.749584e-04, 0, -2.064631e-06, 6.790451e-04;
 
-  constantsASTRA.L_Att << 9.278389e-03, 0, 0, 0, 1.106923e-02, 0, 0, 0, 1.106905e-02, 1.074992e-02, 0, 0, 0, 1.530486e-02, 0, 0, 0, 1.521536e-02;
+  constantsASTRA.L_Att << 3.871245e-03, 0, 0, 0, 4.619653e-03, 0, 0, 0, 4.619621e-03, 1.871371e-03, 0, 0, 0, 2.665705e-03, 0, 0, 0, 2.650116e-03;
 
   constantsASTRA.R = Matrix6_6::Zero();
   constantsASTRA.R.block<3, 3>(0, 0) = Matrix3_3::Identity() * 0.002f;
@@ -126,12 +124,10 @@ Controller_Output get_controller_output(Controller_Input ci, float ideal_dT, flo
   X_ctrl << x_est.segment<10>(0), omega_body, 0.0f, 0.0f;
 
   // Run disturbance observers
-  Vector6 Dist_LESO = Vector6::Zero();
-  // if (!ci.GND_val) {
-  //   Vector3 a_dist = LESO_Position(ci.GND_val, X_ctrl, last_U_cmd, constantsASTRA.L_Thrust, constantsASTRA, loop_dT, xhat_pos);
-  //   Vector3 u_dist = LESO_Attitude(ci.GND_val, X_ctrl, last_U_cmd, constantsASTRA.L_Att, constantsASTRA, loop_dT, xhat_att);
-  //   Dist_LESO << a_dist, u_dist;
-  // }
+  Vector3 a_dist = LESO_Position(ci.GND_val, X_ctrl, last_U_cmd, constantsASTRA.L_Thrust, constantsASTRA, loop_dT, xhat_pos);
+  Vector3 u_dist = LESO_Attitude(ci.GND_val, X_ctrl, last_U_cmd, constantsASTRA.L_Att, constantsASTRA, loop_dT, xhat_att);
+  Vector6 Dist_LESO;
+  Dist_LESO << a_dist, u_dist;
 
   for (int i = 0; i < 6; i++) {
     cs->disturbance[i] = Dist_LESO(i);
