@@ -193,12 +193,12 @@ void follow_trajectory() {
       float diffy_perc;
       get_prop_perc(co.thrust_N, co.roll_rad_sec_squared, &thrust_perc, &diffy_perc);
       if (flight_armed) {
-        // Prop::set_throttle_roll(thrust_perc, diffy_perc);
+        Prop::set_throttle_roll(thrust_perc, diffy_perc);
         GimbalServos::setGimbalAngle(co.gimbal_pitch_deg, -co.gimbal_yaw_deg);
       }
 
       // find position error
-      if (flight_armed && false) {
+      if (flight_armed) {
         // X_trg indices 4,5,6 are north, west, up
         float err_n = abs(cs.x_est.est_pos_north - ci.X_trg[4]);
         float err_w = abs(cs.x_est.est_pos_west - ci.X_trg[5]);

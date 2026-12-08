@@ -38,7 +38,7 @@ void init_controller_and_estimator_constants() {
   // Gain Matrices (TODO: Check values)
   constantsASTRA.K_trans << 1.575280e+00, 0, 0, 2.321663e+00, 0, 0, 0, 1.575280e+00, 0, 0, 2.321663e+00, 0, 0, 0, 3.929968e+00, 0, 0, 4.402227e+00;
 
-  constantsASTRA.K_rot << -6.327949e-01, 0, 0, -2.535041e-01, 0, 0, 0, -6.327624e-01, 0, 0, -2.526871e-01, 0, 0, 0, 4.829721e-01, 0, 0, 2.034769e-01;
+  constantsASTRA.K_rot << -6.327949e-01, 0, 0, -2.535041e-01, 0, 0, 0, -6.327624e-01, 0, 0, -2.526871e-01, 0, 0, 0, 6.015416e+00, 0, 0, 2.493901e+00;
 
   constantsASTRA.L_Thrust << 1.406963e-03, 0, 0, 2.001389e-03, 0, 0, 0, 1.188575e-03, 1.732466e-05, 0, 2.001922e-03, 1.421940e-07, 0, 1.777107e-05, 1.267690e-03, 0, -3.527364e-07, 2.001952e-03,
       -4.107532e-05, 0, 0, 2.814063e-03, 0, 0, 0, 3.127290e-04, -1.598113e-04, 0, 2.464710e-03, -4.501396e-06, 0, 5.701950e-05, 2.998609e-04, 0, -3.537714e-06, 2.334617e-03, -2.919144e-05, 0, 0,
@@ -126,8 +126,8 @@ Controller_Output get_controller_output(Controller_Input ci, float ideal_dT, flo
   // Run disturbance observers
   Vector3 a_dist = LESO_Position(ci.GND_val, X_ctrl, last_U_cmd, constantsASTRA.L_Thrust, constantsASTRA, loop_dT, xhat_pos);
   Vector3 u_dist = LESO_Attitude(ci.GND_val, X_ctrl, last_U_cmd, constantsASTRA.L_Att, constantsASTRA, loop_dT, xhat_att);
-  Vector6 Dist_LESO = Vector6::Zero();
-  // Dist_LESO << a_dist, u_dist;
+  Vector6 Dist_LESO;
+  Dist_LESO << a_dist, u_dist;
 
   for (int i = 0; i < 6; i++) {
     cs->disturbance[i] = Dist_LESO(i);

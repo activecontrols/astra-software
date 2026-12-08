@@ -33,7 +33,7 @@ Vector4 ASTRAv2_Controller(bool GND, const Vector15 &X_est, const Vector15 &X_tr
   // Leaked integration for the translational integral trim
   I_trans = I_trans * 0.999f + pos_err * dT;
   Vector3 MaxInt = (Vector3() << 0.5f, 0.5f, 0.5f).finished();
-  I_trans = Vector3::Zero(); // I_trans.cwiseMin(MaxInt).cwiseMax(-MaxInt);
+  I_trans = I_trans.cwiseMin(MaxInt).cwiseMax(-MaxInt);
 
   Vector6 trans_err;
   trans_err << pos_err, vel_err;
