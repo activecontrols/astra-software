@@ -39,7 +39,7 @@ bool parse_log_entry(FILE *compressed_bin, FILE *reconstructed_bin, FILE *csv_ou
     LoopState ls;
     fread(&ls, sizeof(LoopState), 1, compressed_bin);
     this_time = ls.time;
-
+    ci = {};
     // start the CI entry
     ci.GND_val = false;
     ci.new_mag_packet = false;
@@ -76,11 +76,11 @@ bool parse_log_entry(FILE *compressed_bin, FILE *reconstructed_bin, FILE *csv_ou
     Controller_Output logged_co;
     fread(&logged_co, sizeof(Controller_Output), 1, compressed_bin);
 
-    Controller_Internals cs;
+    Controller_Internals cs = {};
 
     float loop_dT = this_time - last_time;
     last_time = this_time;
-    float ideal_dT = 2 / 1000.0; // TODO - make this automatic
+    float ideal_dT = 2000 / 1000000.0; // TODO - make this automatic
 
     Controller_Output constructed_co = ControllerAndEstimator::get_controller_output(ci, ideal_dT, loop_dT, &cs);
     // TODO - check constructed_co against real data
@@ -111,12 +111,38 @@ bool parse_log_entry(FILE *compressed_bin, FILE *reconstructed_bin, FILE *csv_ou
   }
 
   case ENTRY_X_EST: { // TODO - check x_est for drift
+#ifdef DEBUG
+    constexpr char FMT[] = "%10.6f\t";
+    printf("CSR x_est: ");
+
+    for (float a : ControllerAndEstimator::x_est) {
+      printf(FMT, a);
+    }
+    printf("\n");
+#endif
+
     fread((uint8_t *)(ControllerAndEstimator::x_est.data()), sizeof(ControllerAndEstimator::x_est(0)), ControllerAndEstimator::x_est.size(), compressed_bin);
+
+#ifdef DEBUG
+    printf("BIN x_est: ");
+
+    for (float a : ControllerAndEstimator::x_est) {
+      printf(FMT, a);
+    }
+    printf("\n\n");
+#endif
     break;
   }
 
   case ENTRY_FLIGHT_P: {
     fread((uint8_t *)(ControllerAndEstimator::Flight_P.data()), sizeof(ControllerAndEstimator::Flight_P(0)), ControllerAndEstimator::Flight_P.size(), compressed_bin);
+    break;
+  }
+
+  case ENTRY_DNF_XY: {
+    fread((uint8_t *)(ControllerAndEstimator::dnf_X.data()), sizeof(ControllerAndEstimator::dnf_X(0)), ControllerAndEstimator::dnf_X.size(), compressed_bin);
+
+    fread((uint8_t *)(ControllerAndEstimator::dnf_Y.data()), sizeof(ControllerAndEstimator::dnf_Y(0)), ControllerAndEstimator::dnf_Y.size(), compressed_bin);
     break;
   }
 

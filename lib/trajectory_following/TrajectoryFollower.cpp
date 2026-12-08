@@ -123,6 +123,7 @@ void follow_trajectory() {
 
         TrajectoryLogger::log_x_est();
         TrajectoryLogger::log_flight_p(); // only log initial controller state, this is too much data to log every frame
+        TrajectoryLogger::log_dnf_XY();
 
         led_on_time = millis();
         led_on = true;

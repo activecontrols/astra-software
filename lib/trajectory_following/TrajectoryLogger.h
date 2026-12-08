@@ -12,6 +12,7 @@ const uint8_t ENTRY_CALIB = 4;
 const uint8_t ENTRY_CONTROLLER_OUT = 5;
 const uint8_t ENTRY_LOOP_STATE = 6;
 const uint8_t ENTRY_FLIGHT_P = 7;
+const uint8_t ENTRY_DNF_XY = 8;
 // const uint8_t ENTRY_TRAJECTORY = 8;
 
 struct __packed LoopState {
@@ -33,6 +34,8 @@ void flash_log_sensor(float time, int phase, const Controller_Input ci, const Co
 void log_calib_flash();
 
 void log_x_est();
+
+void log_dnf_XY();
 
 void log_flight_p();
 

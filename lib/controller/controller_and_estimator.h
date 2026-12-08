@@ -6,6 +6,8 @@
 namespace ControllerAndEstimator {
 extern Matrix15_15 Flight_P;
 extern Vector19 x_est;
+extern Matrix9_4 dnf_X;
+extern Matrix9_4 dnf_Y;
 
 void init_flight_covariance();
 void init_controller_and_estimator_constants();

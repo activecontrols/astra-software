@@ -25,6 +25,16 @@ void log_flight_p() {
   return;
 }
 
+void log_dnf_XY() {
+  Logging::write(ENTRY_DNF_XY);
+
+  Logging::write((uint8_t *)(ControllerAndEstimator::dnf_X.data()), sizeof(ControllerAndEstimator::dnf_X(0)) * (ControllerAndEstimator::dnf_X.size()));
+
+  Logging::write((uint8_t *)(ControllerAndEstimator::dnf_Y.data()), sizeof(ControllerAndEstimator::dnf_Y(0)) * (ControllerAndEstimator::dnf_Y.size()));
+
+  return;
+}
+
 void flash_log_sensor(float time, int phase, Controller_Input ci, Controller_Output co) {
 
   Logging::write(ENTRY_LOOP_STATE);
