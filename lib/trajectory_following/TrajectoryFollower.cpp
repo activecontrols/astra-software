@@ -22,7 +22,7 @@
 #define HB_KILL_INTERVAL_MS 1000 // if we don't see a heartbeat command every 0.5 seconds during flight, disable gimbal and props
 
 // Kill threshold (meters)
-constexpr float POSITION_ERROR_THRESHOLD = 1.0f;
+constexpr float POSITION_ERROR_THRESHOLD = 2.0f;
 
 namespace TrajectoryFollower {
 
