@@ -14,7 +14,7 @@ Vector6 xhat_att;
 Vector4 last_U_cmd;
 float last_thrust;
 bool last_GND;
-const float tau = 0.002;
+const float tau = 0.01;
 
 // Hand off ground attitude/pos/vel/gyro-bias covariance and reset OU mag-bias slack for flight.
 void init_flight_covariance() {
@@ -126,8 +126,8 @@ Controller_Output get_controller_output(Controller_Input ci, float ideal_dT, flo
   // Run disturbance observers
   Vector3 a_dist = LESO_Position(ci.GND_val, X_ctrl, last_U_cmd, constantsASTRA.L_Thrust, constantsASTRA, loop_dT, xhat_pos);
   Vector3 u_dist = LESO_Attitude(ci.GND_val, X_ctrl, last_U_cmd, constantsASTRA.L_Att, constantsASTRA, loop_dT, xhat_att);
-  Vector6 Dist_LESO;
-  Dist_LESO << a_dist, u_dist;
+  Vector6 Dist_LESO = Vector6::Zero();
+  // Dist_LESO << a_dist, u_dist;
 
   for (int i = 0; i < 6; i++) {
     cs->disturbance[i] = Dist_LESO(i);
