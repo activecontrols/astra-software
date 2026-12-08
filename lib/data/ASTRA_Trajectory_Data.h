@@ -6,6 +6,8 @@ namespace Trajectory {
 
 // Trajectory: ASTRA_FLT_HOVER_v001 (71 points, duration: 13.816 s)
 constexpr int TRAJ_NUM_POINTS = 71;
+constexpr int TRAJ_NUM_STATES = 15;
+constexpr int TRAJ_NUM_INPUTS = 4;
 
 static const float TRAJ_TIME[71] = {
     0.0f, 0.19736508f, 0.39473015f, 0.59209526f, 0.7894603f, 0.98682541f, 1.1841905f, 1.3815556f, 
