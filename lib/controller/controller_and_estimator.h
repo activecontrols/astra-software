@@ -7,6 +7,7 @@ namespace ControllerAndEstimator {
 extern Matrix15_15 Flight_P;
 extern Vector19 x_est;
 
+void init_flight_covariance();
 void init_controller_and_estimator_constants();
 Controller_Output get_controller_output(Controller_Input ci, float ideal_dT, float loop_dT, Controller_Internals *cs);
 }; // namespace ControllerAndEstimator

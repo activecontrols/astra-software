@@ -108,7 +108,7 @@ Controller_Output get_controller_output(Controller_Input ci, float ideal_dT, flo
   }
 
   if (!ci.GND_val && last_GND) { // we left GND this frame
-    init_flight_covariance();
+    // init_flight_covariance();
     ASTRAv2_Controller_reset(); // reset integral gains in the controller itself
   }
 

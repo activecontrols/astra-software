@@ -119,6 +119,8 @@ void follow_trajectory() {
         counter = 0;
         GPS::set_current_position_as_origin();
 
+        ControllerAndEstimator::init_flight_covariance();
+
         TrajectoryLogger::log_x_est();
         TrajectoryLogger::log_flight_p(); // only log initial controller state, this is too much data to log every frame
 
