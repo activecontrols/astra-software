@@ -90,7 +90,7 @@ void follow_trajectory() {
         CommandRouter::receive_byte(CommsSerial.read());
       }
 
-      if (!auto_land & (auto_land_cmd || ((timer - last_hb) / 1000.0 > HB_KILL_INTERVAL_MS))) {
+      if (!auto_land && (auto_land_cmd || ((timer - last_hb) / 1000.0 > HB_KILL_INTERVAL_MS))) {
         if (flight_armed) {
           auto_land_cmd = false;
           CommsSerial.println("Autoland sequence activated!");
@@ -118,6 +118,9 @@ void follow_trajectory() {
         last_hb = timer;
         counter = 0;
         GPS::set_current_position_as_origin();
+
+        TrajectoryLogger::log_x_est();
+        TrajectoryLogger::log_flight_p(); // only log initial controller state, this is too much data to log every frame
 
         led_on_time = millis();
         led_on = true;
@@ -211,14 +214,6 @@ void follow_trajectory() {
       {
         // In the CSR, controller will compute new x_est after reading this
         TrajectoryLogger::flash_log_sensor(time_s, pt, ci, co);
-
-        if (ControllerAndEstimator::relog_state) {
-          // relog entire controller state; placed after flash_log_sensor
-          TrajectoryLogger::log_x_est();
-          TrajectoryLogger::log_flight_p();
-
-          ControllerAndEstimator::relog_state = false;
-        }
 
         if (timer - lastlogx_est > LOG_X_EST_INTERVAL_US) {
           TrajectoryLogger::log_x_est();
