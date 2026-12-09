@@ -62,26 +62,26 @@ void follow_trajectory() {
     CommsSerial.println("Waiting on mag...");
     delay(100);
   }
-  while (!GPS::has_valid_recent_pos()) {
-    GPS::pump_events();
-    CommsSerial.println("Waiting on gps...");
-    delay(100);
-  }
+  // while (!GPS::has_valid_recent_pos()) {
+  //   GPS::pump_events();
+  //   CommsSerial.println("Waiting on gps...");
+  //   delay(100);
+  // }
 
   GPS::set_current_position_as_origin();
 
   TrajectoryLogger::log_calib_flash();
 
   timer = elapsedMicros();
-  unsigned long lasttelemetry = timer;
-  unsigned long lastloop = timer;
-  unsigned long lastlogx_est = timer;
+  unsigned long lasttelemetry = 0;
+  unsigned long lastloop = 0;
+  unsigned long lastlogx_est = 0;
   unsigned long led_on_time = 0;
   bool led_on = false;
   bool auto_land = false;
-  last_hb = timer;
+  last_hb = 0;
 
-  float last_time_s = timer / 1000000.0;
+  float last_time_s = 0;
   float mx, my, mz;
 
   for (int pt = 0; pt < Trajectory::TRAJ_NUM_POINTS - 1; pt++) {
@@ -111,11 +111,11 @@ void follow_trajectory() {
         arm_flag = false; // only do this on rising edge
         flight_armed = true;
         timer = elapsedMicros();
-        last_time_s = timer / 1000000.0;
-        lasttelemetry = timer;
-        lastloop = timer;
-        lastlogx_est = timer;
-        last_hb = timer;
+        last_time_s = 0;
+        lasttelemetry = 0;
+        lastloop = 0;
+        lastlogx_est = 0;
+        last_hb = 0;
         counter = 0;
         GPS::set_current_position_as_origin();
 
@@ -129,6 +129,8 @@ void follow_trajectory() {
         led_on = true;
         digitalWrite(PIN_TEST_LED, LOW);
       }
+
+      unsigned long loop_time_us = timer;
 
       if (led_on && millis() - led_on_time > 500) {
         digitalWrite(PIN_TEST_LED, HIGH);
@@ -166,10 +168,10 @@ void follow_trajectory() {
 
       // trajectory lerp
       for (int i = 0; i < Trajectory::TRAJ_NUM_STATES; i++) {
-        ci.X_trg[i] = lerp(Trajectory::TRAJ_STATES[pt][i], Trajectory::TRAJ_STATES[pt + 1][i], Trajectory::TRAJ_TIME[pt], Trajectory::TRAJ_TIME[pt + 1], timer / 1000000.0);
+        ci.X_trg[i] = lerp(Trajectory::TRAJ_STATES[pt][i], Trajectory::TRAJ_STATES[pt + 1][i], Trajectory::TRAJ_TIME[pt], Trajectory::TRAJ_TIME[pt + 1], loop_time_us / 1000000.0);
       }
       for (int i = 0; i < Trajectory::TRAJ_NUM_INPUTS; i++) {
-        ci.U_ff[i] = lerp(Trajectory::TRAJ_INPUTS[pt][i], Trajectory::TRAJ_INPUTS[pt + 1][i], Trajectory::TRAJ_TIME[pt], Trajectory::TRAJ_TIME[pt + 1], timer / 1000000.0);
+        ci.U_ff[i] = lerp(Trajectory::TRAJ_INPUTS[pt][i], Trajectory::TRAJ_INPUTS[pt + 1][i], Trajectory::TRAJ_TIME[pt], Trajectory::TRAJ_TIME[pt + 1], loop_time_us / 1000000.0);
       }
 
       ci.GND_val = !flight_armed;
@@ -185,7 +187,7 @@ void follow_trajectory() {
         ci.new_gps_packet = false;
       }
 
-      float time_s = timer / 1000000.0;
+      float time_s = loop_time_us / 1000000.0;
       float loop_dT = time_s - last_time_s;
       float ideal_dT = COMMAND_INTERVAL_US / 1000000.0;
 
@@ -198,8 +200,9 @@ void follow_trajectory() {
         GimbalServos::setGimbalAngle(co.gimbal_pitch_deg, -co.gimbal_yaw_deg);
       }
 
-      // find position error
+      // Auto-kill logic
       if (flight_armed) {
+        // find position error
         // X_trg indices 4,5,6 are north, west, up
         float err_n = abs(cs.x_est.est_pos_north - ci.X_trg[4]);
         float err_w = abs(cs.x_est.est_pos_west - ci.X_trg[5]);
@@ -216,16 +219,16 @@ void follow_trajectory() {
       if (flight_armed) // we only want to log flight data, not pre-flight
       {
         // In the CSR, controller will compute new x_est after reading this
-        TrajectoryLogger::flash_log_sensor(time_s, pt, ci, co);
+        TrajectoryLogger::flash_log_sensor(time_s, loop_dT, pt, ci, co);
 
-        if (timer - lastlogx_est > LOG_X_EST_INTERVAL_US) {
+        if (loop_time_us - lastlogx_est > LOG_X_EST_INTERVAL_US) {
           TrajectoryLogger::log_x_est();
-          lastlogx_est = timer;
+          lastlogx_est = loop_time_us;
         }
       }
 
-      if (timer - lasttelemetry > TELEMETRY_INTERVAL_US) {
-        lasttelemetry = timer;
+      if (loop_time_us - lasttelemetry > TELEMETRY_INTERVAL_US) {
+        lasttelemetry = loop_time_us;
 
         fp.ci = ci;
         fp.ci.imu.accel_x = cs.dnf_out[0];
@@ -240,7 +243,7 @@ void follow_trajectory() {
         fp.x_est = cs.x_est;
         fp.co = co;
 
-        fp.elapsed_time = timer / 1000000.0;
+        fp.elapsed_time = loop_time_us / 1000000.0;
         fp.flight_armed = flight_armed;
         fp.thrust_perc = thrust_perc;
         fp.diffy_perc = diffy_perc;
@@ -256,7 +259,7 @@ void follow_trajectory() {
       }
       counter++;
 
-      unsigned long target_slp = COMMAND_INTERVAL_US - (timer - lastloop);
+      unsigned long target_slp = COMMAND_INTERVAL_US - (loop_time_us - lastloop);
       delayMicroseconds(target_slp < COMMAND_INTERVAL_US ? target_slp : 0); // don't delay for too long
       lastloop += COMMAND_INTERVAL_US;
       last_time_s = time_s;

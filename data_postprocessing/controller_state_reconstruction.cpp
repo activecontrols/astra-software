@@ -20,6 +20,7 @@ struct Mag_Calib {
 
 float last_time;
 float this_time;
+float loop_dT;
 Controller_Input ci;
 Mag_Calib mcal;
 IMU_Calib ical;
@@ -31,6 +32,10 @@ bool parse_log_entry(FILE *compressed_bin, FILE *reconstructed_bin, FILE *csv_ou
     return false;
   }
 
+#ifdef DEBUG
+  printf("entry_type: %d\n", entry_type);
+#endif
+
   // printf("Read log entry.\n");
 
   switch (entry_type) {
@@ -39,7 +44,8 @@ bool parse_log_entry(FILE *compressed_bin, FILE *reconstructed_bin, FILE *csv_ou
     LoopState ls;
     fread(&ls, sizeof(LoopState), 1, compressed_bin);
     this_time = ls.time;
-    ci = {};
+    loop_dT = ls.loop_dT;
+
     // start the CI entry
     ci.GND_val = false;
     ci.new_mag_packet = false;
@@ -78,7 +84,6 @@ bool parse_log_entry(FILE *compressed_bin, FILE *reconstructed_bin, FILE *csv_ou
 
     Controller_Internals cs = {};
 
-    float loop_dT = this_time - last_time;
     last_time = this_time;
     float ideal_dT = 2000 / 1000000.0; // TODO - make this automatic
 

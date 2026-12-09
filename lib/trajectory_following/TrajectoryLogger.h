@@ -17,19 +17,20 @@ const uint8_t ENTRY_DNF_XY = 8;
 
 struct __packed LoopState {
   float time;
+  float loop_dT;
   uint8_t phase;
   float X_trg[15];
   float U_ff[4];
 };
 
-static_assert(sizeof(LoopState) == 81, "sizeof(LoopState) error");
+static_assert(sizeof(LoopState) == 85, "sizeof(LoopState) error");
 static_assert(sizeof(IMU_State) == 24, "sizeof(IMU_MAG_State) error");
 static_assert(sizeof(MAG_State) == 12, "sizeof(IMU_MAG_State) error");
 static_assert(sizeof(GPS_State) == 24, "sizeof(GPS_State) error");
 
 namespace TrajectoryLogger {
 
-void flash_log_sensor(float time, int phase, const Controller_Input ci, const Controller_Output co);
+void flash_log_sensor(float time, float loop_dT, int phase, const Controller_Input ci, const Controller_Output co);
 
 void log_calib_flash();
 

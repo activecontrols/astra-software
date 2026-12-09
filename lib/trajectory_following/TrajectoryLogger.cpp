@@ -35,13 +35,14 @@ void log_dnf_XY() {
   return;
 }
 
-void flash_log_sensor(float time, int phase, Controller_Input ci, Controller_Output co) {
+void flash_log_sensor(float time, float loop_dT, int phase, Controller_Input ci, Controller_Output co) {
 
   Logging::write(ENTRY_LOOP_STATE);
 
   LoopState loopState{};
   loopState.time = time;
   loopState.phase = phase;
+  loopState.loop_dT = loop_dT;
   for (int i = 0; i < Trajectory::TRAJ_NUM_STATES; i++) {
     loopState.X_trg[i] = ci.X_trg[i];
   }

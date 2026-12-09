@@ -347,7 +347,7 @@ void *spawn_csr_make() {
   si.cb = sizeof(si);
 
   // try to call mingw32-make, or simply make if it fails
-  constexpr std::array<const char *, 2> cmds = {"mingw32-make.exe", "make"};
+  constexpr std::array<const char *, 2> cmds = {"mingw32-make.exe -j", "make -j"};
 
   bool success = false;
   for (const char *cmd : cmds) {
