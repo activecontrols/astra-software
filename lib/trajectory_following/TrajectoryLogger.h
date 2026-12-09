@@ -41,7 +41,7 @@ void log_flight_p();
 
 void log_complete();
 
-void send_flash_over_serial();
+void send_flash_over_serial(const char *);
 
 void begin();
 }; // namespace TrajectoryLogger

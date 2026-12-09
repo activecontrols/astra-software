@@ -4,6 +4,7 @@
 #include "imgui.h"
 #include "platform_win.h"
 #include "port_selector.h"
+#include <string>
 
 namespace FlashDump {
 bool _in_progress = false;
@@ -15,7 +16,7 @@ PortSelector flash_usb_port("Flash: ", "##dump_combo", "##dump_checkbox");
 
 PortSelector &selected_download_port = flash_usb_port;
 
-FILE *fout;
+FILE *fout = nullptr;
 
 char out_path[MAX_PATH];
 
@@ -32,6 +33,13 @@ bool is_in_progress() {
 void finish() {
   _in_progress = false;
   fclose(fout);
+  fout = nullptr;
+  bytes_downloaded = 0;
+}
+
+void pause() {
+  _in_progress = false;
+  recv_buf_pos = 0;
 }
 
 void update() {
@@ -42,14 +50,14 @@ void update() {
   // timeout of 5s
   if (get_time_us() - last_byte_time > 5'000'000) {
     result_message = "ERROR: CONNECTION TIMED OUT";
-    selected_download_port.write("k", 1, false);
-    finish();
+    // selected_download_port.write("k", 1, false);
+    pause();
     return;
   }
 
   if (!selected_download_port.is_open()) {
     result_message = "ERROR: PORT CLOSED";
-    finish();
+    pause();
     return;
   }
 
@@ -109,28 +117,42 @@ void render() {
 
     flash_usb_port.render();
 
-    if (FlightDataState.fv_serial.is_open() && ImGui::Button("Begin")) {
-      static const char *specs[] = {"*.bin", "*.*"};
-      static const char *labels[] = {"Binary File", "All Files"};
-      SaveFileDialog(out_path, specs, labels, 2, 0);
+    if (FlightDataState.fv_serial.is_open() && (fout ? ImGui::Button("Resume") : ImGui::Button("Begin"))) {
+      if (!fout) {
+        static const char *specs[] = {"*.bin", "*.*"};
+        static const char *labels[] = {"Binary File", "All Files"};
+        SaveFileDialog(out_path, specs, labels, 2, 0);
 
-      fout = fopen(out_path, "wb");
+        fout = fopen(out_path, "wb");
+      }
 
       if (fout) {
         // begin by sending start command
-        const char start_cmd[] = "\ndump_flash";
-        if (FlightDataState.fv_serial.write(start_cmd, sizeof(start_cmd) - 1, true)) {
+        // pass start address to the firmware as well for resuming
+        char start_cmd[30];
+        int len = snprintf(start_cmd, sizeof(start_cmd) - 1, "\ndump_flash %d", bytes_downloaded);
+        if (FlightDataState.fv_serial.write(start_cmd, len, true)) {
           // if send succeeded, switch to in-progress state
           _in_progress = true;
           recv_buf_pos = 0;
-          bytes_downloaded = 0;
 
           // if dump port hasn't been chosen, assume we are dumping over fv serial
           selected_download_port = flash_usb_port.is_open() ? flash_usb_port : FlightDataState.fv_serial;
           last_byte_time = get_time_us();
         } else {
           fclose(fout);
+          fout = nullptr;
         }
+      }
+    }
+
+    ImGui::Text("Bytes Downloaded: %d\n", bytes_downloaded);
+    if (ImGui::Button("Reset")) {
+      bytes_downloaded = 0;
+
+      if (fout != nullptr) {
+        fclose(fout);
+        fout = nullptr;
       }
     }
 

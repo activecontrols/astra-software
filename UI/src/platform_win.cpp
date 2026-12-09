@@ -15,6 +15,8 @@
 #include "serial.h"
 #include <cstdint>
 
+#include <array>
+
 uint64_t lpFrequency;
 
 void _open_serial_port(HANDLE *hSerial, const char *com_port);
@@ -344,8 +346,18 @@ void *spawn_csr_make() {
   STARTUPINFO si{};
   si.cb = sizeof(si);
 
-  char cmd[] = "mingw32-make.exe";
-  bool success = CreateProcessA(nullptr, cmd, NULL, NULL, false, NORMAL_PRIORITY_CLASS | CREATE_NEW_PROCESS_GROUP, NULL, "..\\data_postprocessing", &si, proc_info);
+  // try to call mingw32-make, or simply make if it fails
+  constexpr std::array<const char *, 2> cmds = {"mingw32-make.exe", "make"};
+
+  bool success = false;
+  for (const char *cmd : cmds) {
+    printf("Trying %s\n", cmd);
+    success = CreateProcessA(nullptr, (char *)(cmd), NULL, NULL, false, NORMAL_PRIORITY_CLASS | CREATE_NEW_PROCESS_GROUP, NULL, "..\\data_postprocessing", &si, proc_info);
+
+    if (success) {
+      break;
+    }
+  }
 
   if (!success) {
     int error = GetLastError();

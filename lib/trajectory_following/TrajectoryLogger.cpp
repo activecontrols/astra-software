@@ -95,9 +95,22 @@ void log_complete() {
   Logging::complete();
 }
 
-void send_flash_over_serial() {
+void send_flash_over_serial(const char *arg) {
   uint8_t last_page[PAGE_SIZE];
   uint32_t addr = 0;
+
+  if (strlen(arg) > 0) {
+    addr = atoi(arg);
+
+    if (addr > FLASH_MAX_ADDR - PAGE_SIZE) {
+      CommsSerial.printf("Error: invalid address %d\n");
+      return;
+    }
+  } else {
+    CommsSerial.println("Usage:\ndump_flash <start address in base 10>\n");
+    return;
+  }
+
   int idx = 0;
 
   while (USB_CommsSerial.available()) // empty receive buffer just in case
