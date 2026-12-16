@@ -74,7 +74,7 @@ Vector19 FlightEstimator(Vector19 x_est, constantsASTRA_t constantsASTRA, Vector
 
     // Yaw angular mag variance with generous EMI disturbance allowance (0.30 rad)
     float sigma_m = 0.009f;
-    float sigma_dist_rad = 0.30f;
+    float sigma_dist_rad = 1.00f;
     float ratio = sigma_m / S;
     float sigma_u2 = ratio * ratio + sigma_dist_rad * sigma_dist_rad;
     float R_psi = sigma_u2 / (m_horiz * m_horiz);
