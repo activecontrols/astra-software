@@ -92,11 +92,12 @@ void follow_trajectory() {
 
       if (!auto_land && (auto_land_cmd || ((timer - last_hb) / 1000.0 > HB_KILL_INTERVAL_MS))) {
         if (flight_armed) {
-          auto_land_cmd = false;
-          CommsSerial.println("Autoland sequence activated!");
-          // TODO - autoland!
-          auto_land = true;
-          kill_flag = true;
+          // TODO - disabled for now
+          // auto_land_cmd = false;
+          // CommsSerial.println("Autoland sequence activated!");
+          // // TODO - autoland!
+          // auto_land = true;
+          // kill_flag = true;
         } else {
           CommsSerial.println("Radio disconnected pre-flight");
           kill_flag = true;
@@ -200,21 +201,22 @@ void follow_trajectory() {
         GimbalServos::setGimbalAngle(co.gimbal_pitch_deg, -co.gimbal_yaw_deg);
       }
 
+      // TODO - disabled for now
       // Auto-kill logic
-      if (flight_armed) {
-        // find position error
-        // X_trg indices 4,5,6 are north, west, up
-        float err_n = abs(cs.x_est.est_pos_north - ci.X_trg[4]);
-        float err_w = abs(cs.x_est.est_pos_west - ci.X_trg[5]);
-        float err_u = abs(cs.x_est.est_pos_up - ci.X_trg[6]);
+      // if (flight_armed) {
+      //   // find position error
+      //   // X_trg indices 4,5,6 are north, west, up
+      //   float err_n = abs(cs.x_est.est_pos_north - ci.X_trg[4]);
+      //   float err_w = abs(cs.x_est.est_pos_west - ci.X_trg[5]);
+      //   float err_u = abs(cs.x_est.est_pos_up - ci.X_trg[6]);
 
-        if (err_n > POSITION_ERROR_THRESHOLD || err_w > POSITION_ERROR_THRESHOLD || err_u > POSITION_ERROR_THRESHOLD) {
-          kill_flag = true; // TODO - eventually this becomes abort_flag instead of kill_flag
+      //   if (err_n > POSITION_ERROR_THRESHOLD || err_w > POSITION_ERROR_THRESHOLD || err_u > POSITION_ERROR_THRESHOLD) {
+      //     kill_flag = true; // TODO - eventually this becomes abort_flag instead of kill_flag
 
-          CommsSerial.printf("Aborted due to excessive position error:\nNorth: %6.3f m\nWest %6.3f m\nUp: %6.3f m\n", err_n, err_w, err_u);
-          break;
-        }
-      }
+      //     CommsSerial.printf("Aborted due to excessive position error:\nNorth: %6.3f m\nWest %6.3f m\nUp: %6.3f m\n", err_n, err_w, err_u);
+      //     break;
+      //   }
+      // }
 
       if (flight_armed) // we only want to log flight data, not pre-flight
       {

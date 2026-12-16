@@ -1,23 +1,20 @@
 #include "matlab_funcs.h"
 
-const float mag_bias_tau = 60.0f;
-
 Matrix15_15 FlightStateTransitionMat(Vector3 accel, Vector3 gyro, Matrix3_3 R_b2i) {
+  // Error state: [dtheta(0:2), dr(3:5), dv(6:8), dbg(9:11), unused(12:14)]
   Matrix15_15 F = Matrix15_15::Zero();
   F.block<3, 3>(0, 0) = -zetaCross(gyro);
   F.block<3, 3>(0, 9) = -Matrix3_3::Identity();
   F.block<3, 3>(3, 6) = Matrix3_3::Identity();
   F.block<3, 3>(6, 0) = -R_b2i * zetaCross(accel);
-  F.block<3, 3>(12, 12) = -(1.0f / mag_bias_tau) * Matrix3_3::Identity();
   return F;
 }
 
 Vector19 FlightEstimator(Vector19 x_est, constantsASTRA_t constantsASTRA, Vector15 z, float dT, Matrix15_15 &P, bool new_mag_packet, bool new_gps_packet) {
-  // M-EKF Implementation
-  // Remove bias from IMU and magnetometer
+  // M-EKF Implementation (Yaw-Only Mag)
+  // Remove bias from IMU (mag_bias held 0 - didn't remove the states for now this is a quick patch fix)
   z.segment<3>(0) = z.segment<3>(0) - x_est.segment<3>(13);
   z.segment<3>(3) = z.segment<3>(3) - x_est.segment<3>(10);
-  z.segment<3>(6) = z.segment<3>(6) - x_est.segment<3>(16);
   float S = fmaxf(z.segment<3>(6).norm(), 1e-4f);
   z.segment<3>(6) = z.segment<3>(6) / S;
 
@@ -47,29 +44,18 @@ Vector19 FlightEstimator(Vector19 x_est, constantsASTRA_t constantsASTRA, Vector
   // State Transition Matrix
   Matrix15_15 F = FlightStateTransitionMat(z.segment<3>(0), z.segment<3>(3), R_b2i);
 
-  // Propagate rest of state using IMU (and OU mag bias decay)
+  // Propagate rest of state using IMU
   x_est.segment<3>(7) = x_est.segment<3>(7) + (R_b2i * z.segment<3>(0) - (Vector3() << 0.0f, 0.0f, constantsASTRA.g).finished()) * dT;
   x_est.segment<3>(4) = x_est.segment<3>(4) + x_est.segment<3>(7) * dT;
-  x_est.segment<3>(16) = x_est.segment<3>(16) * expf(-dT / mag_bias_tau);
+  x_est.segment<3>(16).setZero();
 
   // Discrete STM
   Matrix15_15 Phi = matrixExpPade6<Matrix15_15>(F * dT);
-
-  // Magnetometer normalization factor
-  Matrix3_3 MagMatrix = (Matrix3_3::Identity() - z.segment<3>(6) * z.segment<3>(6).transpose()) / S;
 
   // Extract Matrices
   Matrix18_18 Q_full = Q_gen(dT);
   Matrix15_15 Q = Matrix15_15::Zero();
   Q.block<12, 12>(0, 0) = Q_full.block<12, 12>(0, 0);
-  Q.block<3, 3>(12, 12) = Q_full.block<3, 3>(15, 15);
-
-  // Unit-sphere angular mag covariance: (sigma_m / S)^2 + sigma_dist^2
-  float sigma_m = 0.009f;
-  float sigma_dist_rad = 0.06f;
-  float ratio = sigma_m / S;
-  float sigma_u2 = ratio * ratio + sigma_dist_rad * sigma_dist_rad;
-  Matrix3_3 R_mag = sigma_u2 * Matrix3_3::Identity();
 
   // Process Noise Covariance and a-priori propagation step
   P = Phi * P * Phi.transpose() + Q;
@@ -78,24 +64,31 @@ Vector19 FlightEstimator(Vector19 x_est, constantsASTRA_t constantsASTRA, Vector
 
   // IMU Update
   if (new_mag_packet) {
-    // Predicted measurements
-    Vector3 z_hat = R_b2i.transpose() * constantsASTRA.mag.normalized();
+    Vector3 m_I_meas = R_b2i * z.segment<3>(6);
+    float m_horiz = fmaxf(constantsASTRA.mag.head<2>().norm(), 1e-4f);
+    float y_psi = atan2f(m_I_meas(0) * constantsASTRA.mag(1) - m_I_meas(1) * constantsASTRA.mag(0), m_I_meas(0) * constantsASTRA.mag(0) + m_I_meas(1) * constantsASTRA.mag(1));
 
-    // Measurement matrix
-    Matrix3_15 H = Matrix3_15::Zero();
-    H.block<3, 3>(0, 0) = zetaCross(z_hat);
-    H.block<3, 3>(0, 12) = MagMatrix;
+    // Scalar yaw measurement matrix: H_psi = [R_b2i.row(2), 0...0]
+    Eigen::Matrix<float, 1, 15> H = Eigen::Matrix<float, 1, 15>::Zero();
+    H.block<1, 3>(0, 0) = R_b2i.row(2);
 
-    // A priori covariance and Kalman gain
-    Matrix15_3 L = P * H.transpose() * (H * P * H.transpose() + R_mag).inverse();
+    // Yaw angular mag variance with generous EMI disturbance allowance (0.30 rad)
+    float sigma_m = 0.009f;
+    float sigma_dist_rad = 0.30f;
+    float ratio = sigma_m / S;
+    float sigma_u2 = ratio * ratio + sigma_dist_rad * sigma_dist_rad;
+    float R_psi = sigma_u2 / (m_horiz * m_horiz);
 
-    // Kalman Gain Weighting based on predicted magnetic field
-    Matrix15_15 ILH = (Matrix15_15::Identity() - L * H);
-    P = ILH * P * ILH.transpose() + L * R_mag * L.transpose();
+    // A priori covariance and scalar Kalman gain
+    float S_innov = (H * P * H.transpose())(0, 0) + R_psi;
+    Vector15 L = (P * H.transpose()) / S_innov;
+    L.segment<3>(12).setZero();
+
+    Matrix15_15 ILH = Matrix15_15::Identity() - L * H;
+    P = ILH * P * ILH.transpose() + R_psi * (L * L.transpose());
     Matrix15_15 p_new_gain = (P + P.transpose()) / 2.0f;
     P = p_new_gain;
-    Vector3 residual = (z.segment<3>(6) - z_hat);
-    dx = dx + L * residual;
+    dx = dx + L * y_psi;
   }
 
   // GPS Update
@@ -114,6 +107,7 @@ Vector19 FlightEstimator(Vector19 x_est, constantsASTRA_t constantsASTRA, Vector
 
     // A priori covariance and Kalman gain
     Matrix15_6 L = P * H.transpose() * (H * P * H.transpose() + R_gps).inverse();
+    L.block<3, 6>(12, 0).setZero();
 
     // Predicted measurements
     Vector6 z_hat;
@@ -137,6 +131,6 @@ Vector19 FlightEstimator(Vector19 x_est, constantsASTRA_t constantsASTRA, Vector
   q_nom.normalize();
   x_est.segment<4>(0) = q_nom;
   x_est.segment<9>(4) = x_est.segment<9>(4) + dx.segment<9>(3);
-  x_est.segment<3>(16) = x_est.segment<3>(16) + dx.segment<3>(12);
+  x_est.segment<3>(16).setZero();
   return x_est;
 }
