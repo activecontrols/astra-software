@@ -103,7 +103,7 @@ Vector19 FlightEstimator(Vector19 x_est, constantsASTRA_t constantsASTRA, Vector
 
     // Measurement Covariance Matrix
     Matrix6_6 R_gps = Matrix6_6::Zero();
-    R_gps.diagonal() << 0.05f, 0.05f, 0.20f, 0.05f, 0.05f, 0.35f;
+    R_gps.diagonal() << 0.04f, 0.04f, 0.20f, 0.04f, 0.04f, 0.3f;
 
     // A priori covariance and Kalman gain
     Matrix15_6 L = P * H.transpose() * (H * P * H.transpose() + R_gps).inverse();
