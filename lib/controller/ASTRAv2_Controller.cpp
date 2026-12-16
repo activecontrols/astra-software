@@ -30,14 +30,12 @@ Vector4 ASTRAv2_Controller(bool GND, const Vector15 &X_est, const Vector15 &X_tr
   Vector3 pos_err = X_est.segment<3>(4) - X_trg.segment<3>(4);
   Vector3 vel_err = X_est.segment<3>(7) - X_trg.segment<3>(7);
 
-  // Leaked integration for the translational integral trim
-  I_trans = I_trans * 0.999f + pos_err * dT;
-  Vector3 MaxInt = (Vector3() << 0.5f, 0.5f, 0.5f).finished();
-  I_trans = I_trans.cwiseMin(MaxInt).cwiseMax(-MaxInt);
+  // Translational integrator dropped
+  I_trans.setZero();
 
   Vector6 trans_err;
   trans_err << pos_err, vel_err;
-  Vector3 Delta_A = -constantsASTRA.K_trans * trans_err - constantsASTRA.K_I * I_trans;
+  Vector3 Delta_A = -constantsASTRA.K_trans * trans_err;
 
   // Acceleration saturation limit
   Vector3 MaxAccelCorr = (Vector3() << 2.5f, 2.5f, 4.0f).finished();

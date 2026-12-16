@@ -8,6 +8,8 @@ Vector3 LESO_Attitude(bool GND, const Vector15 &X_est, const Vector4 &U_cmd, con
   // the following vars are persistent: xhat
   if (dT <= 0.0f || GND == 1) {
     xhat.setZero();
+    // Rotational LESO warm-start. Commented out in SLX.
+    // xhat.segment<3>(3) << -1.36f, -1.56f, 0.0f;
     return Vector3::Zero();
   }
 
