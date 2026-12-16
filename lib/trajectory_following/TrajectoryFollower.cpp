@@ -62,11 +62,11 @@ void follow_trajectory() {
     CommsSerial.println("Waiting on mag...");
     delay(100);
   }
-  // while (!GPS::has_valid_recent_pos()) {
-  //   GPS::pump_events();
-  //   CommsSerial.println("Waiting on gps...");
-  //   delay(100);
-  // }
+  while (!GPS::has_valid_recent_pos()) {
+    GPS::pump_events();
+    CommsSerial.println("Waiting on gps...");
+    delay(100);
+  }
 
   GPS::set_current_position_as_origin();
 
@@ -209,7 +209,7 @@ void follow_trajectory() {
         float err_u = abs(cs.x_est.est_pos_up - ci.X_trg[6]);
 
         if (err_n > POSITION_ERROR_THRESHOLD || err_w > POSITION_ERROR_THRESHOLD || err_u > POSITION_ERROR_THRESHOLD) {
-          kill_flag = true; // eventually this becomes abort_flag instead of kill_flag
+          kill_flag = true; // TODO - eventually this becomes abort_flag instead of kill_flag
 
           CommsSerial.printf("Aborted due to excessive position error:\nNorth: %6.3f m\nWest %6.3f m\nUp: %6.3f m\n", err_n, err_w, err_u);
           break;
